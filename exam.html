@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ujian Keamanan Komputer</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f4f7f6; margin: 0; padding: 20px; }
+        .container { max-width: 800px; margin: auto; background: white; padding: 30px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        h1 { text-align: center; color: #333; border-bottom: 2px solid #0056b3; padding-bottom: 10px; }
+        .identitas { margin-bottom: 30px; background: #e9ecef; padding: 15px; border-radius: 5px; }
+        .identitas label { display: block; margin-top: 10px; font-weight: bold; }
+        .identitas input { width: 100%; padding: 10px; margin-top: 5px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; }
+        .soal-card { border: 1px solid #ddd; padding: 15px; margin-bottom: 20px; border-radius: 5px; background-color: #fafafa; }
+        .soal-card p { margin-top: 0; font-weight: 500; }
+        textarea { width: 100%; height: 100px; padding: 10px; border: 1px solid #ccc; border-radius: 4px; resize: vertical; box-sizing: border-box; font-family: inherit; }
+        button { width: 100%; padding: 15px; background-color: #0056b3; color: white; border: none; border-radius: 5px; font-size: 16px; font-weight: bold; cursor: pointer; transition: 0.3s; }
+        button:hover { background-color: #004494; }
+        button:disabled { background-color: #999; cursor: not-allowed; }
+        #statusOverlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(255,255,255,0.9); z-index: 1000; text-align: center; padding-top: 20%; font-size: 24px; font-weight: bold; color: #0056b3; }
+    </style>
+</head>
+<body oncontextmenu="return false;"> <div id="statusOverlay">Mengirim dan mengoreksi jawaban menggunakan AI... Mohon tunggu...</div>
+
+    <div class="container">
+        <h1>Ujian Akhir Semester<br><small>Keamanan Komputer</small></h1>
+        
+        <form id="formUjian">
+            <div class="identitas">
+                <label for="nama">Nama Lengkap Mahasiswa:</label>
+                <input type="text" id="nama" placeholder="Masukkan Nama Lengkap Anda" required>
+                
+                <label for="nim">NIM Mahasiswa:</label>
+                <input type="text" id="nim" placeholder="Masukkan NIM Anda" required>
+            </div>
+
+            <div id="tempatSoal"></div>
+
+            <button type="submit" id="btnSubmit">Kumpulkan Ujian</button>
+        </form>
+    </div>
+
+    <script>
+        /**
+         * 1. PROTEKSI SHORTCUT & INSPECT ELEMENT
+         * Diletakkan paling atas agar langsung tereksekusi
+         */
+        document.addEventListener('keydown', function(e) {
+            // Blokir F12, Ctrl+Shift+I, Ctrl+Shift+J, Ctrl+Shift+C, Ctrl+U (View Source)
+            if (
+                e.key === "F12" ||
+                (e.ctrlKey && e.shiftKey && (e.key === "I" || e.key === "J" || e.key === "C")) ||
+                (e.ctrlKey && e.key === "u")
+            ) {
+                e.preventDefault();
+                alert("Fungsi ini dinonaktifkan untuk keamanan ujian.");
+                return false;
+            }
+        });
+
+        // Trap Debugger: Jika inspect terbuka, browser mahasiswa akan "Paused" otomatis
+        setInterval(function() {
+            debugger;
+        }, 500);
+
+        /**
+         * 2. OBFUSKASI URL BACKEND (Base64)
+         * Menyamarkan URL agar tidak mudah dicari lewat Ctrl+F
+         */
+        const URL_BACKEND = "https://script.google.com/macros/s/AKfycbwXFIsNXIzBNYGGuZLq_bTqV1m5b-xR2mAx2ukSsnoOSBm0BIRDh5IKAqa1BBDBAS_NLw/exec";
+
+        // Data Soal
+        const daftarSoal = [
+            "1. Sebuah tim peneliti menyusun draf proposal hibah sangat rahasia. Draf tersebut bocor ke publik. Dalam CIA Triad, aspek apa yang gagal dijaga? Jelaskan mitigasinya.",
+            "2. Asisten lab mengatur router baru namun membiarkan kata sandi administrator 'admin'. Apa risiko utama dari kelalaian ini?",
+            "3. Server kampus menggunakan OS Windows versi lama yang sudah End of Life (EoL). Mengapa ini celah kritis meski ada firewall?",
+            "4. Developer menjalankan aplikasi web pelaporan PHP dengan akun 'root' di Linux. Analisis bahaya praktik ini jika web diretas.",
+            "5. Staf HRD menjalankan file 'Laporan.exe' yang disamarkan. Komputernya terkunci dan dimintai uang kripto. Jenis malware apa ini dan bagaimana kerjanya?",
+            "6. Komputer terinfeksi malware fileless (berjalan di RAM). Mengapa antivirus tradisional gagal mendeteksi dan apa solusinya?",
+            "7. Anda membeli barang di e-commerce berprotokol http:// (tanpa 's') menggunakan WiFi publik. Jelaskan mengapa ini tidak aman.",
+            "8. Mahasiswa mengunduh plugin Figma bajakan, lalu browsernya dipenuhi pop-up iklan. Sebutkan nama ancaman ini dan cara mengatasinya.",
+            "9. Karyawan mengunggah foto selfie di meja kerja ke IG. Di layar monitornya terlihat username & password server. Konsep apa yang dilanggar?",
+            "10. Anda menerima pesan LinkedIn berisi file 'Panduan.pdf.exe' dari akun tak dikenal. Teknik rekayasa sosial apa ini?",
+            "11. Analisis 3 Red Flags (tanda bahaya) dari email phishing yang mengatasnamakan 'support-turnit1n@free-mail.com'.",
+            "12. Mengapa mengirim dokumen Excel berisi daftar gaji via lampiran email biasa (tanpa password) adalah praktik yang buruk?",
+            "13. Server utama dan harddisk backup di ruang yang sama terbakar habis. Aturan backup apa yang dilanggar?",
+            "14. Memantau portofolio saham (misal DEWA) pakai Wi-Fi publik rentan terhadap serangan MitM. Teknologi apa yang wajib dipakai?",
+            "15. Jaringan Wi-Fi Tamu berada pada subnet yang sama dengan jaringan Karyawan. Konsep keamanan jaringan apa yang gagal diimplementasikan?"
+        ];
+
+        const tempatSoal = document.getElementById('tempatSoal');
+        daftarSoal.forEach((soal, index) => {
+            const div = document.createElement('div');
+            div.className = 'soal-card';
+            div.innerHTML = `<p>${soal}</p><textarea id="jawaban${index}" placeholder="Ketik jawaban Anda..." required></textarea>`;
+            tempatSoal.appendChild(div);
+        });
+
+        let peringatanKecurangan = 0;
+        const batasPeringatan = 3;
+
+        // Cegah Copy-Paste
+        ['copy', 'cut', 'paste'].forEach(evt => {
+            document.addEventListener(evt, e => { 
+                e.preventDefault(); 
+                alert("Dilarang melakukan Copy-Paste selama ujian!"); 
+            });
+        });
+
+        // Deteksi Pindah Tab
+        document.addEventListener("visibilitychange", function() {
+            if (document.hidden) {
+                peringatanKecurangan++;
+                if (peringatanKecurangan >= batasPeringatan) {
+                    alert("PELANGGARAN FATAL: Anda keluar tab 3 kali. Ujian dikumpulkan paksa!");
+                    document.getElementById('formUjian').requestSubmit();
+                } else {
+                    alert(`PERINGATAN ${peringatanKecurangan}/3: Jangan pindah tab!`);
+                }
+            }
+        });
+
+        document.getElementById('formUjian').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            let arrayJawaban = [];
+            for (let i = 0; i < daftarSoal.length; i++) {
+                arrayJawaban.push(document.getElementById('jawaban' + i).value);
+            }
+
+            const payload = {
+                // Tambahkan auth_token jika Bapak/Ibu sudah menambahkannya di AppScript
+                nama: document.getElementById('nama').value,
+                nim: document.getElementById('nim').value,
+                pelanggaran: peringatanKecurangan,
+                jawaban: arrayJawaban
+            };
+
+            document.getElementById('statusOverlay').style.display = "block";
+            document.getElementById('btnSubmit').disabled = true;
+
+            fetch(URL_BACKEND, {
+                method: "POST",
+                body: JSON.stringify(payload)
+            })
+            .then(res => res.json())
+            .then(data => {
+                document.getElementById('statusOverlay').style.display = "none";
+                if(data.status === "success") {
+                    alert("Ujian Selesai dan Nilai Berhasil Dicatat!");
+                    window.location.reload(); 
+                } else {
+                    alert("Error: " + data.message);
+                    document.getElementById('btnSubmit').disabled = false;
+                }
+            })
+            .catch(err => {
+                document.getElementById('statusOverlay').style.display = "none";
+                alert("Gagal koneksi ke server. Pastikan kuota API masih ada.");
+                document.getElementById('btnSubmit').disabled = false;
+            });
+        });
+    </script>
+</body>
+</html>
